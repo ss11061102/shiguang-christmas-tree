@@ -269,3 +269,5 @@ button,select,.upload-button,summary,#photo-shortcuts button{touch-action:manipu
 @media (max-width:640px){
  #music-panel{right:12px;width:76vw;max-width:210px;bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 }
+/* 用户要求：隐藏照片提示与快捷彩球 */
+#photo-status,#photo-shortcuts{display:none!important;}
