@@ -60,7 +60,7 @@
  <button id="hide-camera" type="button" title="隐藏小窗，手势继续运行">隐藏小窗</button>
 </aside>
 <nav class="shape-dock" aria-label="粒子形态"><button data-shape="tree" class="selected"><span>♧</span>圣诞树</button><button data-shape="cloud"><span>✧</span>星光云</button><button data-shape="ring"><span>❋</span>圣诞花环</button><button data-shape="heart"><span>♡</span>爱心</button></nav>
-<footer><span><span class="footer-tagline">MADE OF LIGHT & LITTLE MEMORIES</span><small id="creator-credit"></small></span><span>拖动旋转 · 滚轮缩放 · <span id="photo-pick-hint">点击照片球</span></span><button class="quiet" id="music" type="button" title="背景音乐开关">♪ 音乐</button><button class="quiet" id="motion">暂停自转</button><select id="quality" aria-label="画质"><option value="high">精细画质</option><option value="low">流畅画质</option></select></footer>
+<footer><span><span class="footer-tagline">MADE OF LIGHT & LITTLE MEMORIES</span><small id="creator-credit"></small></span><span>拖动旋转 · 滚轮缩放 · <span id="photo-pick-hint">点击照片球</span></span><button class="quiet" id="music" type="button" title="背景音乐开关">♪ 音乐</button><button class="quiet" id="motion">暂停自转</button><select id="quality" aria-label="画质"><option value="high">精细画质</option><option value="low">流畅画质</option></select></footer><div id="music-panel" hidden role="dialog" aria-label="背景音乐选曲"><div class="mp-title">背景音乐</div><button type="button" data-track="jingle"><span class="mp-dot"></span>铃儿响叮当</button><button type="button" data-track="silent"><span class="mp-dot"></span>平安夜</button><button type="button" data-track="wish"><span class="mp-dot"></span>圣诞祝福</button><button type="button" data-track="deck"><span class="mp-dot"></span>装饰大厅</button><button type="button" data-track="off"><span class="mp-dot"></span>关闭音乐</button></div>
 <div id="loading" role="status">正在点亮圣诞树…</div>
 <dialog id="photo-dialog" aria-label="照片查看" aria-describedby="photo-title"><div class="photo-frame"><img id="large-photo" alt="选中的圣诞回忆"><span class="photo-glass" aria-hidden="true"></span><canvas id="christmas-frame-canvas" class="christmas-frame-canvas" aria-hidden="true"></canvas><button id="close-photo" aria-label="关闭照片" title="关闭照片">×</button></div><div class="photo-caption"><span id="photo-title"></span></div><div class="photo-nav"><button id="previous-photo" aria-label="上一张">上一张</button><span id="photo-index"></span><button id="next-photo" aria-label="下一张">下一张</button></div></dialog>
 <script>
@@ -97,19 +97,29 @@
 </script>
 <script type="module" src="app.bundle.js"></script>
 <script>
-/* 背景音乐：Web Audio 实时合成《铃儿响叮当》轻音乐版，循环播放，无需外部音频文件 */
+/* 背景音乐：Web Audio 实时合成多首圣诞轻音乐，可选曲循环播放，无需外部音频文件 */
 (function(){
  function init(){
   var btn=document.getElementById('music');
-  if(!btn){ document.documentElement.dataset.music='no-button'; return; }
-  var ac=null,master=null,timer=null,on=false;
-  var N={C4:261.63,D4:293.66,E4:329.63,F4:349.23,G4:392,A4:440};
-  var MEL=[['E4',1],['E4',1],['E4',2],['E4',1],['E4',1],['E4',2],['E4',1],['G4',1],['C4',1],['D4',1],['E4',4],['F4',1],['F4',1],['F4',1],['F4',1],['F4',1],['E4',1],['E4',1],['E4',1],['E4',1],['D4',1],['D4',1],['E4',1],['D4',2],['G4',2]];
-  var BEAT=0.46, VOL=0.15;
+  var panel=document.getElementById('music-panel');
+  if(!btn||!panel){ document.documentElement.dataset.music='no-node'; return; }
+  var ac=null,master=null,timer=null,on=false,cur=-1;
+  var N={C4:261.63,D4:293.66,E4:329.63,F4:349.23,G4:392,A4:440,B4:493.88,C5:523.25,D5:587.33,E5:659.25,G3:196,F3:174.61,D3:146.83};
 
-  function tone(f,t,d,g){
+  var TRACKS=[
+   {id:'jingle',name:'铃儿响叮当',beat:0.46,wave:'triangle',vol:0.15,pad:130.81,
+    mel:[['E4',1],['E4',1],['E4',2],['E4',1],['E4',1],['E4',2],['E4',1],['G4',1],['C4',1],['D4',1],['E4',4],['F4',1],['F4',1],['F4',1],['F4',1],['F4',1],['E4',1],['E4',1],['E4',1],['E4',1],['D4',1],['D4',1],['E4',1],['D4',2],['G4',2]]},
+   {id:'silent',name:'平安夜',beat:0.62,wave:'sine',vol:0.18,pad:196,
+    mel:[['G4',2],['A4',2],['G4',2],['E4',4],['G4',2],['A4',2],['G4',2],['E4',4],['B4',2],['A4',2],['G4',2],['A4',2],['G4',6]]},
+   {id:'wish',name:'圣诞祝福',beat:0.5,wave:'triangle',vol:0.14,pad:174.61,
+    mel:[['G4',1],['C5',1],['C5',1],['D5',1],['C5',1],['B4',1],['A4',2],['A4',1],['D5',1],['D5',1],['E5',1],['D5',1],['C5',1],['B4',2],['G4',1],['C5',1],['C5',1],['D5',1],['C5',1],['B4',1],['A4',2],['A4',1],['G4',1],['G4',1],['A4',1],['G4',1],['E4',1],['C4',2]]},
+   {id:'deck',name:'装饰大厅',beat:0.4,wave:'triangle',vol:0.13,pad:146.83,
+    mel:[['G4',1],['F4',1],['G4',1],['E4',1],['D4',1],['E4',1],['F4',1],['D4',1],['G4',1],['F4',1],['G4',1],['E4',1],['D4',1],['E4',1],['F4',1],['D4',1],['C4',1],['D4',1],['E4',1],['F4',1],['G4',1],['G4',1],['G4',2]]}
+  ];
+
+  function tone(f,t,d,g,wave){
    var o=ac.createOscillator(),p=ac.createGain();
-   o.type='triangle'; o.frequency.value=f;
+   o.type=wave||'triangle'; o.frequency.value=f;
    p.gain.setValueAtTime(0,t);
    p.gain.linearRampToValueAtTime(g,t+Math.min(0.06,d*0.35));
    p.gain.exponentialRampToValueAtTime(0.0008,t+d*0.9);
@@ -117,61 +127,95 @@
    var o2=ac.createOscillator(),p2=ac.createGain();
    o2.type='sine'; o2.frequency.value=f*2;
    p2.gain.setValueAtTime(0,t);
-   p2.gain.linearRampToValueAtTime(g*0.28,t+0.04);
+   p2.gain.linearRampToValueAtTime(g*0.26,t+0.04);
    p2.gain.exponentialRampToValueAtTime(0.0004,t+d*0.5);
    o2.connect(p2); p2.connect(master); o2.start(t); o2.stop(t+d*0.55);
   }
-  function pad(t,d){
+  function pad(t,d,f){
    var o=ac.createOscillator(),p=ac.createGain();
-   o.type='sine'; o.frequency.value=130.81;
+   o.type='sine'; o.frequency.value=f;
    p.gain.setValueAtTime(0,t);
    p.gain.linearRampToValueAtTime(0.045,t+0.35);
    p.gain.linearRampToValueAtTime(0.0005,t+d);
    o.connect(p); p.connect(master); o.start(t); o.stop(t+d);
   }
-  function schedule(start){
+  function schedule(start,tr){
    var t=start,beats=0;
-   for(var i=0;i<MEL.length;i++){
-    var n=MEL[i], d=n[1]*BEAT;
-    if(N[n[0]]) tone(N[n[0]],t,d,VOL);
+   for(var i=0;i<tr.mel.length;i++){
+    var n=tr.mel[i], d=n[1]*tr.beat;
+    if(N[n[0]]) tone(N[n[0]],t,d,tr.vol,tr.wave);
     t+=d; beats+=n[1];
    }
-   for(var b=0;b<beats;b+=4) pad(start+b*BEAT,4*BEAT*0.95);
+   for(var b=0;b<beats;b+=4) pad(start+b*tr.beat,4*tr.beat*0.95,tr.pad);
    return t;
   }
   function loop(){
-   var end=schedule(ac.currentTime+0.05);
+   var tr=TRACKS[cur]; if(!tr) return;
+   var end=schedule(ac.currentTime+0.05,tr);
    timer=setTimeout(loop, Math.max(800,(end-ac.currentTime-0.9)*1000));
   }
 
-  btn.addEventListener('click',function(){
+  function ensureCtx(){
+   if(ac) return true;
+   var C=window.AudioContext||window.webkitAudioContext;
+   if(!C) return false;
+   ac=new C();
+   master=ac.createGain(); master.gain.value=0; master.connect(ac.destination);
+   return true;
+  }
+  function play(i){
    try{
-    if(!ac){
-     var C=window.AudioContext||window.webkitAudioContext;
-     if(!C){ btn.textContent='不支持音频'; return; }
-     ac=new C();
-     master=ac.createGain(); master.gain.value=0; master.connect(ac.destination);
-    }
-    if(!on){
-     if(ac.state==='suspended') ac.resume();
-     master.gain.cancelScheduledValues(ac.currentTime);
-     master.gain.setValueAtTime(master.gain.value,ac.currentTime);
-     master.gain.linearRampToValueAtTime(0.6,ac.currentTime+1.2);
-     loop(); on=true;
-     btn.textContent='❙❙ 音乐'; btn.title='点击暂停背景音乐';
-     document.documentElement.dataset.music='on';
-    } else {
-     clearTimeout(timer);
-     master.gain.cancelScheduledValues(ac.currentTime);
-     master.gain.setValueAtTime(master.gain.value,ac.currentTime);
-     master.gain.linearRampToValueAtTime(0,ac.currentTime+0.7);
-     on=false;
-     btn.textContent='♪ 音乐'; btn.title='点击播放背景音乐';
-     document.documentElement.dataset.music='off';
-     setTimeout(function(){ if(!on&&ac&&ac.state==='running') ac.suspend(); },900);
-    }
+    if(!ensureCtx()){ btn.textContent='不支持音频'; return; }
+    if(ac.state==='suspended') ac.resume();
+    clearTimeout(timer);
+    cur=i; on=true;
+    master.gain.cancelScheduledValues(ac.currentTime);
+    master.gain.setValueAtTime(master.gain.value,ac.currentTime);
+    master.gain.linearRampToValueAtTime(0.6,ac.currentTime+0.9);
+    loop();
+    btn.textContent='❙❙ 音乐'; btn.title='点击选择或关闭背景音乐';
+    document.documentElement.dataset.music='on';
+    mark(); panel.hidden=true;
    }catch(e){ document.documentElement.dataset.musicError=String(e&&e.message||e); }
+  }
+  function stop(){
+   try{
+    clearTimeout(timer);
+    if(!ac) return;
+    master.gain.cancelScheduledValues(ac.currentTime);
+    master.gain.setValueAtTime(master.gain.value,ac.currentTime);
+    master.gain.linearRampToValueAtTime(0,ac.currentTime+0.7);
+    on=false; cur=-1;
+    btn.textContent='♪ 音乐'; btn.title='点击选择背景音乐';
+    document.documentElement.dataset.music='off';
+    mark(); panel.hidden=true;
+    setTimeout(function(){ if(!on&&ac&&ac.state==='running') ac.suspend(); },900);
+   }catch(e){}
+  }
+  function mark(){
+   var items=panel.querySelectorAll('button[data-track]');
+   for(var i=0;i<items.length;i++){
+    var id=items[i].getAttribute('data-track');
+    var hit=false;
+    if(on&&cur>=0&&TRACKS[cur]&&TRACKS[cur].id===id) hit=true;
+    items[i].setAttribute('aria-current', hit?'true':'false');
+   }
+  }
+
+  btn.addEventListener('click',function(e){
+   e.stopPropagation();
+   panel.hidden=!panel.hidden;
   });
+  panel.addEventListener('click',function(e){
+   e.stopPropagation();
+   var b=e.target.closest?e.target.closest('button[data-track]'):null;
+   if(!b) return;
+   var id=b.getAttribute('data-track');
+   if(id==='off'){ stop(); return; }
+   for(var i=0;i<TRACKS.length;i++){ if(TRACKS[i].id===id){ play(i); return; } }
+  });
+  document.addEventListener('click',function(){ if(!panel.hidden) panel.hidden=true; });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!panel.hidden) panel.hidden=true; });
   document.documentElement.dataset.music='ready';
  }
  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init);
