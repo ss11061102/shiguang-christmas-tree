@@ -238,3 +238,34 @@ button,select,.upload-button,summary,#photo-shortcuts button{touch-action:manipu
   .brand>span{font-size:15px;letter-spacing:2px}
   .panel-actions button{font-size:11px;padding:6px 8px}
 }
+
+/* ===== 背景音乐选曲面板 ===== */
+#music-panel{
+ position:fixed;z-index:70;right:18px;
+ bottom:calc(62px + env(safe-area-inset-bottom,0px));
+ width:190px;padding:8px;
+ background:linear-gradient(180deg,rgba(12,22,17,.97),rgba(8,14,11,.97));
+ border:1px solid rgba(226,196,130,.32);border-radius:14px;
+ box-shadow:0 16px 44px rgba(0,0,0,.55);
+ display:flex;flex-direction:column;gap:2px;
+ font-size:13px;color:#e9e2cf;
+}
+#music-panel[hidden]{display:none}
+#music-panel .mp-title{font-size:10px;letter-spacing:.16em;opacity:.55;padding:4px 10px 6px}
+#music-panel button{
+ appearance:none;border:0;background:transparent;color:inherit;
+ text-align:left;padding:9px 10px;border-radius:9px;font:inherit;cursor:pointer;
+ display:flex;align-items:center;gap:9px;width:100%;
+ transition:background .18s ease;
+}
+#music-panel button:hover{background:rgba(226,196,130,.12)}
+#music-panel button[aria-current="true"]{background:rgba(226,196,130,.16);color:#ffdf9e}
+#music-panel button[data-track="off"]{
+ color:#c9bfa8;opacity:.85;margin-top:4px;
+ border-top:1px solid rgba(226,196,130,.14);border-radius:0 0 9px 9px;padding-top:11px;
+}
+#music-panel .mp-dot{width:6px;height:6px;border-radius:50%;background:rgba(226,196,130,.35);flex:0 0 auto}
+#music-panel button[aria-current="true"] .mp-dot{background:#ffd98a;box-shadow:0 0 8px #ffd98a}
+@media (max-width:640px){
+ #music-panel{right:12px;width:76vw;max-width:210px;bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+}
