@@ -60,8 +60,7 @@
  <button id="hide-camera" type="button" title="隐藏小窗，手势继续运行">隐藏小窗</button>
 </aside>
 <nav class="shape-dock" aria-label="粒子形态"><button data-shape="tree" class="selected"><span>♧</span>圣诞树</button><button data-shape="cloud"><span>✧</span>星光云</button><button data-shape="ring"><span>❋</span>圣诞花环</button><button data-shape="heart"><span>♡</span>爱心</button></nav>
-<footer><span><span class="footer-tagline">MADE OF LIGHT & LITTLE MEMORIES</span><small id="creator-credit"></small></span><span>拖动旋转 · 滚轮缩放 · <span id="photo-pick-hint">点击照片球</span></span><button class="quiet" id="music" type="button" title="背景音乐开关">♪ 音乐</button><button class="quiet" id="motion">暂停自转</button><select id="quality" aria-label="画质"><option value="high">精细画质</option><option value="low">流畅画质</option></select></footer><input id="music-file" type="file" accept="audio/*" hidden aria-label="选择本地音乐文件"><div id="music-panel" hidden role="dialog" aria-label="背景音乐选曲"><div class="mp-title">背景音乐</div><button type="button" data-track="jingle"><span class="mp-dot"></span>铃儿响叮当</button><button type="button" data-track="bells"><span class="mp-dot"></span>钟声颂</button><button type="button" data-track="silent"><span class="mp-dot"></span>平安夜</button><button type="button" data-track="waltz"><span class="mp-dot"></span>雪夜圆舞曲</button><button type="button" data-track="local" id="music-local"><span class="mp-dot"></span><span class="mp-name">选择本地音乐</span></button><button type="button" id="music-local-toggle" style="display:none"><span class="mp-dot"></span><span class="mp-name">暂停本地音乐</span></button><button type="button" data-track="off"><span class="mp-dot"></span>关闭音乐</button></div>
-<div id="loading" role="status">正在点亮圣诞树…</div>
+<footer><span><span class="footer-tagline">MADE OF LIGHT & LITTLE MEMORIES</span><small id="creator-credit"></small></span><span>拖动旋转 · 滚轮缩放 · <span id="photo-pick-hint">点击照片球</span></span><button class="quiet" id="music" type="button" title="背景音乐开关">♪ 音乐</button><button class="quiet" id="motion">暂停自转</button><select id="quality" aria-label="画质"><option value="high">精细画质</option><option value="low">流畅画质</option></select></footer><input id="music-file" type="file" accept="audio/*" hidden aria-label="选择本地音乐文件"><div id="music-panel" hidden role="dialog" aria-label="背景音乐选曲"><div class="mp-title">背景音乐</div><button type="button" data-track="jingle"><span class="mp-dot"></span>铃儿响叮当</button><button type="button" data-track="local" id="music-local"><span class="mp-dot"></span><span class="mp-name">选择本地音乐</span></button><button type="button" data-track="off" style="display:none">关闭音乐</button></div><div id="loading" role="status">正在点亮圣诞树…</div>
 <dialog id="photo-dialog" aria-label="照片查看" aria-describedby="photo-title"><div class="photo-frame"><img id="large-photo" alt="选中的圣诞回忆"><span class="photo-glass" aria-hidden="true"></span><canvas id="christmas-frame-canvas" class="christmas-frame-canvas" aria-hidden="true"></canvas><button id="close-photo" aria-label="关闭照片" title="关闭照片">×</button></div><div class="photo-caption"><span id="photo-title"></span></div><div class="photo-nav"><button id="previous-photo" aria-label="上一张">上一张</button><span id="photo-index"></span><button id="next-photo" aria-label="下一张">下一张</button></div></dialog>
 <script>
 (function(){
@@ -247,6 +246,7 @@
  else init();
 })();
 </script>
+
 <script>
 /* 本地音乐：从电脑选音频文件直接播放（不上传、不写盘，仅浏览器内存，刷新即失效） */
 (function(){
@@ -255,65 +255,66 @@
   var btn=document.getElementById('music');
   var inp=document.getElementById('music-file');
   var pick=document.getElementById('music-local');
-  var tog=document.getElementById('music-local-toggle');
-  if(!panel||!inp||!pick||!tog||!btn) return;
+  if(!panel||!inp||!pick||!btn) return;
   var au=null,name='';
+  function tip(m){ var p=pick.querySelector('.mp-name'); if(p) p.textContent=m; }
   function setBtn(s){ btn.textContent = s==='on' ? '❙❙ 音乐' : '♪ 音乐'; }
-  function tip(msg){ var p=pick.querySelector('.mp-name'); if(p) p.textContent=msg; }
-  function refresh(){
-   var p=pick.querySelector('.mp-name');
-   if(!au){ if(p) p.textContent='选择本地音乐'; tog.style.display='none'; return; }
-   if(p) p.textContent='本地：'+name;
-   tog.style.display='';
-   var q=tog.querySelector('.mp-name');
-   if(q) q.textContent = au.paused ? '继续播放本地音乐' : '暂停本地音乐';
-   tog.setAttribute('aria-current', au.paused?'false':'true');
-  }
-  function stopSynth(){
-   var off=panel.querySelector('button[data-track="off"]');
-   if(off) off.click();
-  }
+  function hiddenOff(){ return panel.querySelector('button[data-track="off"]'); }
   inp.addEventListener('change',function(){
    var fs=inp.files; if(!fs||!fs.length) return;
    var file=fs[0];
-   stopSynth();
+   var offb=hiddenOff(); if(offb) offb.click();
    if(au){ try{au.pause();}catch(e){} try{URL.revokeObjectURL(au.src);}catch(e){} }
    au=null;
    name=file.name.replace(/\.(mp3|wav|ogg|oga|m4a|aac|flac|opus|webm)$/i,'');
    if(name.length>14) name=name.slice(0,14)+'…';
    var a=new Audio();
-   a.src=URL.createObjectURL(file);
-   a.loop=true; a.volume=0.9;
+   a.src=URL.createObjectURL(file); a.loop=true; a.volume=0.9;
    au=a;
-   a.addEventListener('play',function(){ if(au!==a) return; setBtn('on'); document.documentElement.dataset.music='local'; document.documentElement.dataset.musicError=''; refresh(); });
-   a.addEventListener('pause',function(){ if(au!==a) return; setBtn('off'); document.documentElement.dataset.music='off'; refresh(); });
+   a.addEventListener('play',function(){
+    if(au!==a) return;
+    setBtn('on'); document.documentElement.dataset.music='local'; document.documentElement.dataset.musicError='';
+    tip('本地：'+name);
+   });
+   a.addEventListener('pause',function(){
+    if(au!==a) return;
+    setBtn('off'); document.documentElement.dataset.music='off';
+    tip('本地：'+name);
+   });
    var pr=a.play();
    if(pr&&pr.catch) pr.catch(function(e){
     if(au!==a) return;
     document.documentElement.dataset.musicError=String(e&&e.message||e);
     if(e&&e.name==='NotAllowedError'){
      setBtn('off'); document.documentElement.dataset.music='off';
-     tip('本地：'+name+'（点下面“继续播放”开始');
-     tog.style.display=''; tog.querySelector('.mp-name').textContent='继续播放本地音乐';
-     return;
+     tip('本地：'+name+'（点一下继续）'); return;
     }
-    au=null; setBtn('off'); tip('这首放不出来，换 mp3 试试'); tog.style.display='none';
+    au=null; setBtn('off'); tip('这首放不出来，换 mp3 试试');
    });
-   refresh();
    panel.hidden=true;
    inp.value='';
   });
-  pick.addEventListener('click',function(e){ e.stopPropagation(); inp.click(); });
-  tog.addEventListener('click',function(e){
+  pick.addEventListener('click',function(e){
    e.stopPropagation();
-   if(!au) return;
-   if(au.paused){ var pr2=au.play(); if(pr2&&pr2.catch) pr2.catch(function(){}); }
-   else au.pause();
-   panel.hidden=true;
+   if(au&&au.paused){
+    var pr3=au.play();
+    if(pr3&&pr3.catch) pr3.catch(function(){ inp.click(); });
+    panel.hidden=true;
+    return;
+   }
+   inp.click();
   });
-  var off=panel.querySelector('button[data-track="off"]');
-  if(off) off.addEventListener('click',function(){ if(au&&!au.paused) au.pause(); });
-  refresh();
+  /* 播放中点击右下角音乐键 = 停止 */
+  document.addEventListener('click',function(e){
+   if(e.target!==btn) return;
+   var st=document.documentElement.dataset.music;
+   if(st==='on'||st==='local'){
+    e.stopPropagation(); e.stopImmediatePropagation(); e.preventDefault();
+    if(au&&!au.paused) au.pause();
+    var offb=hiddenOff(); if(offb) offb.click();
+    panel.hidden=true;
+   }
+  },true);
  }
  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init);
  else init();
